@@ -7,6 +7,69 @@ const csproj = require('../src/csproj');
 const helpers = require('../src/internal');
 
 describe('csproj', () => {
+  describe('project target frameworks', () => {
+    it('should expose a single TargetFramework as a one-element array', () => {
+      const project = csproj.parseProjectSync(`<Project Sdk="Microsoft.NET.Sdk">
+        <PropertyGroup>
+          <OutputType>Exe</OutputType>
+          <TargetFramework> net8.0 </TargetFramework>
+        </PropertyGroup>
+      </Project>`);
+
+      assert.deepEqual(project.targetFrameworks, ['net8.0']);
+      assert.strictEqual(project.targetFramework, 'net8.0');
+    });
+
+    it('should keep TargetFrameworks in declaration order and select the first non-empty value', async () => {
+      const contents = `<Project Sdk="Microsoft.NET.Sdk">
+        <PropertyGroup>
+          <TargetFrameworks> ; net8.0-windows ; ; net462; </TargetFrameworks>
+        </PropertyGroup>
+      </Project>`;
+      const project = await csproj.parseProject(contents);
+
+      assert.deepEqual(project.targetFrameworks, ['net8.0-windows', 'net462']);
+      assert.strictEqual(project.targetFramework, 'net8.0-windows');
+      assert.deepEqual(project, csproj.parseProjectSync(contents));
+    });
+
+    it('should collect declarations across property groups independently of package metadata', () => {
+      const project = csproj.parseProjectSync(`<Project>
+        <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+          <TargetFramework>net6.0</TargetFramework>
+        </PropertyGroup>
+        <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+          <TargetFrameworks>net8.0;net9.0</TargetFrameworks>
+        </PropertyGroup>
+        <ItemGroup>
+          <PackageReference Include="Example" Version="1.0" targetFramework="netstandard2.0" />
+        </ItemGroup>
+      </Project>`);
+
+      assert.deepEqual(project.targetFrameworks, ['net6.0', 'net8.0', 'net9.0']);
+      assert.strictEqual(project.targetFramework, 'net6.0');
+      assert.strictEqual(project.packages[0].targetFramework, 'netstandard2.0');
+    });
+
+    it('should ignore empty framework declarations', () => {
+      const project = csproj.parseProjectSync(`<Project>
+        <PropertyGroup><TargetFramework /><TargetFrameworks> ; </TargetFrameworks></PropertyGroup>
+      </Project>`);
+
+      assert.deepEqual(project.targetFrameworks, []);
+      assert.isNull(project.targetFramework);
+    });
+
+    it('should not infer a project framework from TargetFrameworkVersion or packages.config', async () => {
+      const project = await csproj.parseProject('./test/data/TestConsoleApplication/TestNUnit3/TestNUnit3.csproj',
+        { deepParse: true });
+
+      assert.deepEqual(project.targetFrameworks, []);
+      assert.isNull(project.targetFramework);
+      assert.strictEqual(project.packages[0].targetFramework, 'net452');
+    });
+  });
+
   describe('#parseProjectSync()', () => {
     it('should should throw error if file doesnt exist', () => {
       assert.throws(() => csproj.parseProjectSync('NOPE'));

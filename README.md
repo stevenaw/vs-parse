@@ -129,6 +129,17 @@ const parseProject = (file, options = {}) => Promise.resolve({})
 const parseProjectSync = (file, options = {}) => {}
 ```
 
+#### Target frameworks
+
+Both project parsers read `<TargetFramework>` and `<TargetFrameworks>` from project property groups.
+For example, `<TargetFrameworks>net8.0;net462</TargetFrameworks>` produces
+`targetFrameworks: ['net8.0', 'net462']` and `targetFramework: 'net8.0'`.
+A single framework produces a one-element array. If no non-empty values are declared,
+`targetFrameworks` is `[]` and `targetFramework` is `null`.
+
+The parser collects values in document order without evaluating MSBuild conditions or expanding properties.
+Each package keeps its own `targetFramework` value.
+
 #### Examples
 
 From a path

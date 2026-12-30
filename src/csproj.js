@@ -147,8 +147,15 @@ const parseProjectInternal = (contents) => {
     throw new Error('No root element in project file');
   }
 
-  return xml.root.children.reduce((projectData, directChild) => {
-    if (directChild.name === 'ItemGroup') {
+  const project = xml.root.children.reduce((projectData, directChild) => {
+    if (directChild.name === 'PropertyGroup') {
+      for (const property of directChild.children) {
+        if (property.name === 'TargetFramework' || property.name === 'TargetFrameworks') {
+          const frameworks = (property.content || '').split(';').map(value => value.trim()).filter(Boolean);
+          projectData.targetFrameworks.push(...frameworks);
+        }
+      }
+    } else if (directChild.name === 'ItemGroup') {
       const children = directChild.children;
 
       // TODO: Sequential dynamic mapping instead of assuming all children are same
@@ -168,10 +175,14 @@ const parseProjectInternal = (contents) => {
 
     return projectData;
   }, {
+    targetFrameworks: [],
     references: [],
     codeFiles: [],
     packages: [],
   });
+
+  project.targetFramework = project.targetFrameworks[0] || null;
+  return project;
 }
 
 module.exports = {

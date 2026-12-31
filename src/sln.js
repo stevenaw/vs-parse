@@ -26,7 +26,7 @@ const parseFileFormatVersion = (lineOfText) => {
 };
 
 const parseSolutionProject = (lineOfText) => {
-  const regex = /^Project\("\{([A-Z0-9]{8}\-[A-Z0-9]{4}\-[A-Z0-9]{4}\-[A-Z0-9]{4}\-[A-Z0-9]{12})\}"\) = "([^"]+)", "([^"]+)", "\{([A-Z0-9]{8}\-[A-Z0-9]{4}\-[A-Z0-9]{4}\-[A-Z0-9]{4}\-[A-Z0-9]{12})\}"/;
+  const regex = /^Project\("\{([A-Za-z0-9]{8}(?:-[A-Za-z0-9]{4}){3}-[A-Za-z0-9]{12})\}"\) = "([^"]+)", "([^"]+)", "\{([A-Za-z0-9]{8}(?:-[A-Za-z0-9]{4}){3}-[A-Za-z0-9]{12})\}"/;
   const result = regex.exec(lineOfText);
 
   if (result) {

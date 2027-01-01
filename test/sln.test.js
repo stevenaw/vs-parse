@@ -39,26 +39,6 @@ const generateTestCases = () => {
 };
 
 describe('sln', () => {
-  describe('project GUID casing', () => {
-    const contents = fs.readFileSync('./test/data/TestConsoleApplication/TestConsoleApplication.sln', 'utf8');
-    const cases = [
-      { casing: 'uppercase', format: guid => guid },
-      { casing: 'lowercase', format: guid => guid.toLowerCase() },
-      { casing: 'mixed-case', format: guid => guid.replace(/[A-C]/g, c => c.toLowerCase()) }
-    ];
-
-    cases.forEach(({ casing, format }) => {
-      it(`should parse and preserve ${casing} project GUIDs`, () => {
-        const input = contents.replace(/\{[A-F0-9-]+\}/g, format);
-        const { projects } = sln.parseSolutionSync(input);
-
-        assert.lengthOf(projects, 8);
-        assert.equal(projects[1].id, format('1580E0CD-6DAA-4328-92F6-2E0B0F0AB7AF'));
-        assert.equal(projects[1].projectTypeId, format('FAE04EC0-301F-11D3-BF4B-00C04F79EFBC'));
-      });
-    });
-  });
-
   describe('parseSolution() basic return format', () => {
     return generateTestCases().then(testCases => {
       testCases.forEach(testCase => {
@@ -152,6 +132,33 @@ describe('sln', () => {
                 assert.notProperty(projects[i], 'packages');
               }
             });
+          });
+        });
+      });
+    });
+  });
+
+  describe('project GUID casing', () => {
+    const contents = fs.readFileSync('./test/data/TestConsoleApplication/TestConsoleApplication.sln', 'utf8');
+    const cases = [
+      { casing: 'uppercase', format: guid => guid },
+      { casing: 'lowercase', format: guid => guid.toLowerCase() },
+      { casing: 'mixed-case', format: guid => guid.replace(/[A-C]/g, c => c.toLowerCase()) }
+    ];
+    const ioMethods = [
+      { ioMethod: 'sync', parseSolution: input => Promise.resolve(sln.parseSolutionSync(input)) },
+      { ioMethod: 'async', parseSolution: input => sln.parseSolution(input) }
+    ];
+
+    cases.forEach(({ casing, format }) => {
+      ioMethods.forEach(({ ioMethod, parseSolution }) => {
+        it(`should parse and preserve ${casing} project GUIDs via ${ioMethod} API`, () => {
+          const input = contents.replace(/\{[A-F0-9-]+\}/g, format);
+
+          return parseSolution(input).then(({ projects }) => {
+            assert.lengthOf(projects, 8);
+            assert.equal(projects[1].id, format('1580E0CD-6DAA-4328-92F6-2E0B0F0AB7AF'));
+            assert.equal(projects[1].projectTypeId, format('FAE04EC0-301F-11D3-BF4B-00C04F79EFBC'));
           });
         });
       });
